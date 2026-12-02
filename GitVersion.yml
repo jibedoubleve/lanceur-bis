@@ -1,16 +1,16 @@
-next-version: 3.15.0
 assembly-versioning-scheme: MajorMinorPatchTag
+
+# Conventional Commits drive the version increment (see CONTRIBUTING.md#versioning).
+# The strongest increment found since the last tag is applied once.
+major-version-bump-message: '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w\s\-,/#]*\))?!:'
+minor-version-bump-message: '^feat(\([\w\s\-,/#]*\))?:'
+patch-version-bump-message: '^(fix|perf)(\([\w\s\-,/#]*\))?:'
+
 branches:
 
   master:
     tag: beta
-    # increment: Minor
 
   feature:
-    regex: ^release?[\/-]
-    # increment: Minor
-
-  feature:    
     regex: ^issue?[\/-]
     tag: alpha-issue.{BranchName}
-    # increment: Minor

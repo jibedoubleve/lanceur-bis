@@ -1,0 +1,54 @@
+# With rebase merges, every commit of the PR lands on master as is,
+# and GitVersion computes the version from their messages (see CONTRIBUTING.md#versioning).
+name: Commit messages
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+      - unlabeled
+    branches:
+      - master
+      - 'develop/**'
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check every commit of the PR
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          IS_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'breaking change') }}
+        run: |
+          # Keep in sync with the bump messages of GitVersion.yml
+          types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+          # Scope: the issue number (#N), or deps (Renovate) and todo (TODO job of on_push.yml)
+          pattern="^($types)\((#[0-9]+|deps|todo)\)(!)?: .+"
+
+          status=0
+          while IFS= read -r line; do
+            sha=${line%% *}
+            subject=${line#* }
+            if [[ "$subject" =~ ^(fixup|squash|amend)! ]]; then
+              echo "::error::$sha '$subject': squash it before merging (git rebase -i --autosquash master)."
+              status=1
+            elif ! [[ "$subject" =~ $pattern ]]; then
+              echo "::error::$sha '$subject': expected '<type>(#<issue>): <Subject>', e.g. 'feat(#1546): Adopt Conventional Commits'."
+              status=1
+            elif [[ -n "${BASH_REMATCH[3]}" && "$IS_BREAKING" != "true" ]]; then
+              # `!` bumps the major version: it must be intended.
+              echo "::error::$sha '$subject': '!' bumps the major version. Remove it, or add the 'breaking change' label if a major version is intended."
+              status=1
+            fi
+          done < <(git log --no-merges --format='%h %s' "$BASE..$HEAD")
+          exit $status

@@ -58,8 +58,8 @@ jobs:
             uses: peter-evans/create-pull-request@v8
             with:
                 branch: todo/issue-links-${{ github.ref_name }}
-                commit-message: "(chore) Add GitHub issue links to REFACTOR comments [skip ci]"
-                title: "(chore) Add GitHub issue links to REFACTOR comments [skip ci]"
+                commit-message: "chore(todo): Add GitHub issue links to REFACTOR comments [skip ci]"
+                title: "chore(todo): Add GitHub issue links to REFACTOR comments [skip ci]"
                 body: "Inserts the `Issue URL` lines added by `todo-to-issue-action` for newly created tech-debt issues."
                 labels: skip-changelog
                 delete-branch: true
