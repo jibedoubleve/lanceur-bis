@@ -3,7 +3,7 @@
 	"extends": [
 		"config:recommended"
 	],
-	"commitMessagePrefix": "(chore) Renovate:",
+	"semanticCommits": "enabled",
 	"commitMessageAction": "Update",
 	"commitMessageTopic": "{{depName}}",
 	"commitMessageExtra": "to {{newVersion}}"
