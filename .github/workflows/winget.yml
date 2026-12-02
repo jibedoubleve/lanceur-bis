@@ -8,6 +8,6 @@ jobs:
     steps:
       - uses: vedantmgoyal9/winget-releaser@v2
         with:
-          identifier: jbwautier.lanceur
+          identifier: jbwautier.Lanceur
           installers-regex: '\.setup\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}
