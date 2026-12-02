@@ -10,13 +10,19 @@ export:
   perform-regex-removal: true
   regex-text: '### Where to get it(\r\n)*You can .*\)'
   multiline-regex: true
+# Every closed issue of the milestone must carry exactly one included label,
+# or at least one excluded label, otherwise the release fails (see CONTRIBUTING.md#releases).
+# needs-triage, ungroomed and .NET qualify an issue: they are neither included nor excluded.
 issue-labels-include:
 - breaking change
 - bug
 - feature
+- feature plugin
 - enhancement
 - internal refactoring
+- tech-debt
 issue-labels-exclude:
+- dependencies
 - documentation
 - build
 - analyse
@@ -33,3 +39,9 @@ issue-labels-alias:
     - name:    Documentation
       header:  Documentation
       plural:  Documentation
+    - name:    feature plugin
+      header:  Plugin feature
+      plural:  Plugin features
+    - name:    tech-debt
+      header:  Technical debt
+      plural:  Technical debt

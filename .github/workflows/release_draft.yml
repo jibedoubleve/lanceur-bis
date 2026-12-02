@@ -1,0 +1,78 @@
+# When a tag X.Y.Z is pushed on master, build the binaries and prepare
+# the draft of the final release. Nothing is published: a human publishes
+# the draft, which triggers winget.yml (see CONTRIBUTING.md#releases).
+name: Release draft
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+permissions:
+  contents: write # create / update the GitHub release
+  issues: read    # read the milestone and its issues
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+jobs:
+  draft:
+    name: Release draft
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Get the sources
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag
+        shell: bash
+        run: |
+          commit=$(git rev-parse "$TAG^{commit}")
+          if ! git merge-base --is-ancestor "$commit" origin/master; then
+            echo "::error::The tag $TAG is not on master."
+            exit 1
+          fi
+
+          # The latest release: published and not a pre-release.
+          last=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [[ -n "$last" ]]; then
+            highest=$(printf '%s\n%s\n' "$last" "$TAG" | sort -V | tail -n 1)
+            if [[ "$last" == "$TAG" || "$highest" != "$TAG" ]]; then
+              echo "::error::The tag $TAG must be greater than the last release $last."
+              exit 1
+            fi
+          fi
+
+      - name: Restore dotnet tools
+        run: dotnet tool restore
+
+      - name: Restore packages
+        run: dotnet restore
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Build the binaries and create the draft
+        uses: cake-build/cake-action@v4
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          CAKE_PUBLIC_GITHUB_TOKEN: ${{ secrets.CAKE_PUBLIC_GITHUB_TOKEN }}
+          CAKE_PUBLIC_GITHUB_USERNAME: ${{ secrets.CAKE_PUBLIC_GITHUB_USERNAME }}
+        with:
+          target: github-release-draft
+
+      # GitReleaseManager can't select 'Latest', and the draft of the milestone may come
+      # from the betas: it then keeps their title, pre-release flag and binaries.
+      - name: Finalise the draft
+        shell: bash
+        run: |
+          gh release edit "$TAG" --draft --title "$TAG" --prerelease=false
+
+          gh release view "$TAG" --json assets -q '.assets[].name' |
+            while read -r asset; do
+              gh release delete-asset "$TAG" "$asset" --yes
+            done
+          gh release upload "$TAG" "Publish/Lanceur.$TAG.bin.zip" "Publish/Lanceur.$TAG.setup.exe"
+
+          gh release edit "$TAG" --latest ||
+            echo "::warning::'Latest' could not be selected on the draft: select it when publishing."
