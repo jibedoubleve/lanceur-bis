@@ -12,7 +12,8 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #tool nuget:?package=vswhere&version=3.1.7
-#tool nuget:?package=GitVersion.CommandLine&version=5.12.0
+// Keep in sync with .config/dotnet-tools.json
+#tool dotnet:?package=GitVersion.Tool&version=6.8.2
 
 ///////////////////////////////////////////////////////////////////////////////
 /// USINGS & NAMESPACES
@@ -80,7 +81,6 @@ Setup(ctx =>
     Information("AssemblySemVer     Version: {0}", gitVersion.AssemblySemVer);
     Information("AssemblySemFileVer Version: {0}", gitVersion.AssemblySemFileVer);
     Information("MajorMinorPatch    Version: {0}", gitVersion.MajorMinorPatch);
-    Information("NuGet              Version: {0}", gitVersion.NuGetVersion);  
 });
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -174,35 +174,35 @@ Task("inno-setup")
 ///////////////////////////////////////////////////////////////////////////////
 Task("relnote")
     .Does(()=>{
-        //https://stackoverflow.com/questions/42761777/hide-services-passwords-in-cake-build
-        var token = EnvironmentVariable("CAKE_PUBLIC_GITHUB_TOKEN");
-        var owner = EnvironmentVariable("CAKE_PUBLIC_GITHUB_USERNAME");
-
         var fZip = MakeAbsolute(File(zipName));
         var fInn = MakeAbsolute(File(innoSetupName));
-        var assets = $"{fZip},{fInn}";
 
         var alphaVersions = new[] { "alpha", "beta" };
         var isPrerelease = alphaVersions.Any(x => gitVersion.SemVer.ToLower().Contains(x));
 
-        if(isPrerelease) { Information("This is a prerelease"); }        
-        Information("Has token      : {0}", !string.IsNullOrEmpty(token));
-        Information("Has owner      : {0}", !string.IsNullOrEmpty(owner));
+        if(isPrerelease) { Information("This is a prerelease"); }
         Information("Zip            : {0}", fZip);
         Information("Inno setup     : {0}", fInn);
 
-        var parameters = $"create --token {token} -o {owner} -r {repoName} " +
-                         $"--milestone {gitVersion.MajorMinorPatch} --name {gitVersion.SemVer} " +
-                         $"{(isPrerelease ? "--pre" : "")} " +
-                         $"--targetDirectory {Environment.CurrentDirectory} " + 
-                         $"--assets {assets}"
-                         // + "--debug --verbose"
-                         ;
-        DotNetTool(
-            solution, 
-            "gitreleasemanager",
-            parameters 
-        );
+        CreateRelease(isPrerelease, $"{fZip},{fInn}");
+    });
+
+// Creates the draft of the final release X.Y.Z, run by release_draft.yml when the tag X.Y.Z is pushed.
+// The binaries, the 'Latest' flag and the cleanup of a draft left by the betas are handled
+// by the workflow with the GitHub CLI: GitReleaseManager can't do it (see CONTRIBUTING.md#releases).
+Task("release-draft")
+    .Does(()=>{
+        var tag = EnvironmentVariable("RELEASE_TAG");
+        if(string.IsNullOrEmpty(tag))
+        {
+            throw new CakeException("RELEASE_TAG is required to create the release draft.");
+        }
+        if(gitVersion.SemVer != tag)
+        {
+            throw new CakeException($"The version '{gitVersion.SemVer}' computed by GitVersion is not the tag '{tag}': no draft is created.");
+        }
+
+        CreateRelease(isPrerelease: false, assets: null);
     });
 
 
@@ -218,8 +218,41 @@ Task("bin")
     .IsDependentOn("inno-setup");
 
     
-Task("github")    
+Task("github")
     .IsDependentOn("bin")
     .IsDependentOn("relnote");
 
+Task("github-release-draft")
+    .IsDependentOn("bin")
+    .IsDependentOn("release-draft");
+
 RunTarget(target);
+
+///////////////////////////////////////////////////////////////////////////////
+// HELPERS
+///////////////////////////////////////////////////////////////////////////////
+
+// Creates (or updates) the draft release of the milestone MajorMinorPatch, with its notes.
+// assets: comma-separated paths, or null to attach nothing.
+void CreateRelease(bool isPrerelease, string assets)
+{
+    //https://stackoverflow.com/questions/42761777/hide-services-passwords-in-cake-build
+    var token = EnvironmentVariable("CAKE_PUBLIC_GITHUB_TOKEN");
+    var owner = EnvironmentVariable("CAKE_PUBLIC_GITHUB_USERNAME");
+
+    Information("Has token      : {0}", !string.IsNullOrEmpty(token));
+    Information("Has owner      : {0}", !string.IsNullOrEmpty(owner));
+
+    var parameters = $"create --token {token} -o {owner} -r {repoName} " +
+                     $"--milestone {gitVersion.MajorMinorPatch} --name {gitVersion.SemVer} " +
+                     $"{(isPrerelease ? "--pre" : "")} " +
+                     $"--targetDirectory {Environment.CurrentDirectory} " +
+                     $"{(assets is null ? "" : $"--assets {assets}")}"
+                     // + "--debug --verbose"
+                     ;
+    DotNetTool(
+        solution,
+        "gitreleasemanager",
+        parameters
+    );
+}
