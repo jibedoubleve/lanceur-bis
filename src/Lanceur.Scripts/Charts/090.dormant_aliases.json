@@ -2,6 +2,7 @@
     "id": "1cb81d50-5012-4842-a7b0-56240efc0ab3",
     "order": 90,
     "title": "Dormant aliases",
+    "description": "Your aliases grouped by how long ago they were last launched. Big 'Never used' or '> 1 year' slices are candidates for a clean-up.",
     "xLabel": "Last usage",
     "xKind": "text",
     "yLabel": "Aliases",

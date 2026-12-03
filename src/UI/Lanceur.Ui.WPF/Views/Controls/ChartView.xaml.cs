@@ -97,7 +97,7 @@ public partial class ChartView
         }
 
         var plot = Plot.Plot;
-        plot.Title(chart.Descriptor.Title);
+        // The title and its explanation are displayed by the page, above the chart
         plot.XLabel(chart.Descriptor.XLabel ?? string.Empty);
         plot.YLabel(chart.Descriptor.YLabel ?? string.Empty);
 

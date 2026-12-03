@@ -49,6 +49,7 @@ public class ChartDefinitionService : IChartDefinitionService
                 Id = definition.Id,
                 Title = definition.Title,
                 ChartType = definition.ChartType,
+                Description = definition.Description,
                 SeriesLabel = definition.SeriesLabel,
                 XLabel = definition.XLabel,
                 YLabel = definition.YLabel,

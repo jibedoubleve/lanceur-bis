@@ -2,6 +2,7 @@
     "id": "9e196769-aeb9-43c9-bf43-71a5b5eb9da8",
     "order": 110,
     "title": "Launches by target type",
+    "description": "Share of launches by what the alias opens: applications, websites, Store apps, Steam games, macros or Lanceur commands.",
     "sqlSource": "usage_by_kind.sql",
     "xLabel": "Target type",
     "xKind": "text",

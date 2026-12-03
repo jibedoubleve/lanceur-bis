@@ -1,10 +1,11 @@
 {
     "id": "0eaf7d4c-4eda-464d-b8b2-5ee7d80b8c12",
     "order": 60,
-    "title":"Monthly diversity",
-    "xLabel": "Days",
+    "title": "Distinct aliases used per month",
+    "description": "How many different aliases you launched at least once each month. A higher bar means more variety, not more launches.",
+    "xLabel": "Month",
     "xKind": "date",
-    "yLabel": "Usage",
+    "yLabel": "Distinct aliases",
     "chartType": "bar",
     "sqlSource": "monthly_diversity.sql",
     "filters": [

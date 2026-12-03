@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:interactivity="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="HistoryView"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
@@ -16,6 +17,7 @@
     </interactivity:Interaction.Triggers>
     <Grid Margin="0,0,0,10">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition />
         </Grid.RowDefinitions>
@@ -83,6 +85,17 @@
             </ItemsControl>
         </WrapPanel>
 
-        <c:ChartView Grid.Row="1" Chart="{Binding SelectedChartData}" />
+        <!--  What the selected chart shows and how to read it  -->
+        <StackPanel Grid.Row="1" Margin="10,0,15,5">
+            <ui:TextBlock FontTypography="Subtitle" Text="{Binding SelectedChart.Title}" />
+            <ui:TextBlock
+                Margin="0,2,0,0"
+                FontTypography="Body"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{Binding SelectedChart.Description}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <c:ChartView Grid.Row="2" Chart="{Binding SelectedChartData}" />
     </Grid>
 </Page>
