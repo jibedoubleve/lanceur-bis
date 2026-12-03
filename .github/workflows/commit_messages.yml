@@ -1,5 +1,5 @@
 # With rebase merges, every commit of the PR lands on master as is,
-# and GitVersion computes the version from their messages (see CONTRIBUTING.md#versioning).
+# and GitVersion computes the version from their messages (see https://github.com/jibedoubleve/lanceur-bis/wiki/branching_policy#how-the-version-is-computed).
 name: Commit messages
 on:
   pull_request:

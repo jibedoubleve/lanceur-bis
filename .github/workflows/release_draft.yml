@@ -1,6 +1,6 @@
 # When a tag X.Y.Z is pushed on master, build the binaries and prepare
 # the draft of the final release. Nothing is published: a human publishes
-# the draft, which triggers winget.yml (see CONTRIBUTING.md#releases).
+# the draft, which triggers winget.yml (see https://github.com/jibedoubleve/lanceur-bis/wiki/how_to_release).
 name: Release draft
 on:
   push:

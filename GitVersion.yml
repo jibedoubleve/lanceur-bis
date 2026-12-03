@@ -1,7 +1,7 @@
 workflow: GitHubFlow/v1
 assembly-versioning-scheme: MajorMinorPatchTag
 
-# Conventional Commits drive the version increment (see CONTRIBUTING.md#versioning).
+# Conventional Commits drive the version increment (see https://github.com/jibedoubleve/lanceur-bis/wiki/branching_policy#how-the-version-is-computed).
 # The strongest increment found since the last tag is applied once.
 major-version-bump-message: '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w\s\-,/#]*\))?!:'
 minor-version-bump-message: '^feat(\([\w\s\-,/#]*\))?:'
