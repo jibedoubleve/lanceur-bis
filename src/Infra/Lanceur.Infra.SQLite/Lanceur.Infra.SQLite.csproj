@@ -7,6 +7,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Dapper" Version="2.1.100"/>
+        <PackageReference Include="Hirondelle" Version="0.5.1" />
         <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
         <PackageReference Include="System.Data.SQLite.Core" Version="1.0.119"/>
     </ItemGroup>
@@ -14,7 +15,6 @@
         <ProjectReference Include="..\..\Lanceur.Core\Lanceur.Core.csproj"/>
         <ProjectReference Include="..\..\Lanceur.Scripts\Lanceur.Scripts.csproj"/>
         <ProjectReference Include="..\Lanceur.Infra\Lanceur.Infra.csproj"/>
-        <ProjectReference Include="..\..\Libraries\System.SQLite.Updater\System.SQLite.Updater.csproj"/>
     </ItemGroup>
     <ItemGroup>
         <Compile Update="Repositories\SQLiteAliasRepository_private.cs">

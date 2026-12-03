@@ -1,16 +1,6 @@
-begin
-transaction;
-
 update alias
 set icon = 'Link24'
 where file_name like 'http%';
-
-commit transaction;
-
-PRAGMA
-foreign_keys=off;
-begin
-transaction;
 
 /* The 'thumbnail' field in the 'alias' table is no longer in use.  
  * Therefore, we are removing it from the database. 
@@ -88,7 +78,3 @@ select id,
        exec_count,
        confirmation_required
 from temp_alias;
-
-commit transaction;
-PRAGMA
-foreign_keys=on;

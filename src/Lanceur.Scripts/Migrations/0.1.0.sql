@@ -10,6 +10,3 @@ create table settings
     s_value text
 );
 
-insert into settings (s_key, s_value)
-values ('db_version', '0.1');
-

@@ -6,7 +6,8 @@
         <LangVersion>latest</LangVersion>
     </PropertyGroup>
     <ItemGroup>
-        <EmbeddedResource Include="SQL\*.sql"/>
+        <EmbeddedResource Include="Migrations\**\*.sql"
+                          LogicalName="Hirondelle\%(RecursiveDir)%(Filename)%(Extension)" />
         <EmbeddedResource Include="Charts\*.sql"/>
         <EmbeddedResource Include="Charts\*.json"/>
     </ItemGroup>
@@ -14,4 +15,5 @@
       <Compile Remove="ChartDefinitionRepository.cs" />
       <Compile Remove="IChartDefinitionRepository.cs" />
     </ItemGroup>
+
 </Project>
