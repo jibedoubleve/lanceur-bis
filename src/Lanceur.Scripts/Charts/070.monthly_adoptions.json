@@ -1,10 +1,11 @@
 {
     "id": "1422e36c-1fd6-4f66-ba45-8ccfd140651a",
     "order": 70,
-    "title":"Monthly adoption",
-    "xLabel": "Days",
+    "title": "New aliases per month",
+    "description": "How many aliases were launched for the very first time each month. Shows when new aliases entered your routine.",
+    "xLabel": "Month",
     "xKind": "date",
-    "yLabel": "Usage",
+    "yLabel": "New aliases",
     "chartType": "bar",
     "sqlSource": "monthly_adoptions.sql",
     "filters": [

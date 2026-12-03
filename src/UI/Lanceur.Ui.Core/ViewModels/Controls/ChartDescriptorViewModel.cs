@@ -15,6 +15,7 @@ public partial class ChartDescriptorViewModel : ObservableObject
         Id = chart.Id;
         Title = chart.Title;
         ChartType = chart.ChartType;
+        Description = chart.Description;
         SeriesLabel = chart.SeriesLabel;
         XLabel = chart.XLabel;
         YLabel = chart.YLabel;
@@ -27,6 +28,7 @@ public partial class ChartDescriptorViewModel : ObservableObject
     #region Properties
 
     public ChartType ChartType { get; }
+    public string? Description { get; }
     public IReadOnlyCollection<ChartFilterViewModel> Filters { get; }
     public Guid Id { get; }
 

@@ -1,10 +1,11 @@
 {
     "id": "2da41241-66b2-436e-a907-df0e4db4bad8",
     "order": 40,
-    "title": "Usage by day of week",
+    "title": "Launches by day of the week",
+    "description": "All launches added up per weekday. Shows on which days you rely on Lanceur the most.",
     "xLabel": "Days",
     "xKind": "text",
-    "yLabel": "Usage",
+    "yLabel": "Launches",
     "chartType": "bar",
     "sqlSource": "history_day_of_week.sql",
     "filters": [

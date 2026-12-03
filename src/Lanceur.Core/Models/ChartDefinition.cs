@@ -5,6 +5,12 @@ public sealed record ChartDefinition
     #region Properties
 
     public required ChartType ChartType { get; init; }
+
+    /// <summary>
+    ///     Explains, in plain words, what the chart shows and how to read it.
+    /// </summary>
+    public string? Description { get; init; }
+
     public required IEnumerable<ChartFilterDefinition> Filters { get; init; }
     public required Guid Id { get; init; }
     public required uint Order { get; init; }

@@ -8,6 +8,12 @@ public sealed record ChartDescriptor
     #region Properties
 
     public required ChartType ChartType { get; init; }
+
+    /// <summary>
+    ///     Explains, in plain words, what the chart shows and how to read it.
+    /// </summary>
+    public string? Description { get; init; }
+
     public required IReadOnlyCollection<ChartFilter> Filters { get; init; }
     public required Guid Id { get; init; }
     public string? SeriesLabel { get; init; }

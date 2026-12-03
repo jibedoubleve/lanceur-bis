@@ -1,10 +1,11 @@
 {
     "id": "a76aa15e-47c0-4efa-88ed-d14e3921913e",
     "order": 50,
-    "title": "Usage by hour of day",
+    "title": "Launches by hour of the day",
+    "description": "All launches added up per hour, whatever the day. Shows when in the day you are the most active.",
     "xLabel": "Hours",
     "xKind": "text",
-    "yLabel": "Usage",
+    "yLabel": "Launches",
     "chartType": "bar",
     "sqlSource": "history_hour_of_day.sql",
     "filters": [

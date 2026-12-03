@@ -1,10 +1,11 @@
 {
     "id": "a05b71e4-cab8-4419-a271-5517754156c7",
     "order": 20,
-    "title": "Monthly history",
-    "xLabel": "Month Year",
+    "title": "Launches per month",
+    "description": "Total launches for each month. Shows how your use of Lanceur evolves over time.",
+    "xLabel": "Month",
     "xKind": "date",
-    "yLabel": "Usage",
+    "yLabel": "Launches",
     "chartType": "bar", 
     "sqlSource": "history_monthly.sql", 
     "filters": [ 

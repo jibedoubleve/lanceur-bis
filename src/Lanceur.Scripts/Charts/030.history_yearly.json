@@ -1,10 +1,11 @@
 {
     "id": "6023bb84-9c69-4823-a22f-4e0497714c2d",
     "order": 30,
-    "title": "Yearly history",
-    "xLabel": "Date",
+    "title": "Launches per year",
+    "description": "Total launches for each year: the big picture of your activity.",
+    "xLabel": "Year",
     "xKind": "date",
-    "yLabel": "Usage",
+    "yLabel": "Launches",
     "chartType": "bar",
     "sqlSource": "history_yearly.sql",
     "filters": [
