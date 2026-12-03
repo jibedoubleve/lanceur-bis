@@ -11,7 +11,7 @@ export:
   regex-text: '### Where to get it(\r\n)*You can .*\)'
   multiline-regex: true
 # Every closed issue of the milestone must carry exactly one included label,
-# or at least one excluded label, otherwise the release fails (see CONTRIBUTING.md#releases).
+# or at least one excluded label, otherwise the release fails (see https://github.com/jibedoubleve/lanceur-bis/wiki/how_to_release).
 # needs-triage, ungroomed and .NET qualify an issue: they are neither included nor excluded.
 issue-labels-include:
 - breaking change

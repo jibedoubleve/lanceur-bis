@@ -189,7 +189,7 @@ Task("relnote")
 
 // Creates the draft of the final release X.Y.Z, run by release_draft.yml when the tag X.Y.Z is pushed.
 // The binaries, the 'Latest' flag and the cleanup of a draft left by the betas are handled
-// by the workflow with the GitHub CLI: GitReleaseManager can't do it (see CONTRIBUTING.md#releases).
+// by the workflow with the GitHub CLI: GitReleaseManager can't do it (see https://github.com/jibedoubleve/lanceur-bis/wiki/how_to_release).
 Task("release-draft")
     .Does(()=>{
         var tag = EnvironmentVariable("RELEASE_TAG");
