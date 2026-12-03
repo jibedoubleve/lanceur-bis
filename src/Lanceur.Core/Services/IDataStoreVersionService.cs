@@ -1,5 +1,6 @@
 ﻿namespace Lanceur.Core.Services;
 
+[Obsolete]
 public interface IDataStoreVersionService
 {
     #region Methods

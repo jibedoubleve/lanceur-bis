@@ -1,14 +1,16 @@
 ﻿using System.Data;
 using System.Data.SQLite;
-using System.SQLite.Updater;
 using Dapper;
+using Hirondelle;
 using Lanceur.Core.Utils;
 using Lanceur.Infra.SQLite.DataAccess;
 using Lanceur.Scripts;
 using Lanceur.SharedKernel.Extensions;
+using Lanceur.Tests.Tools.Helpers;
 using Lanceur.Tests.Tools.Logging;
 using Lanceur.Tests.Tools.SQL;
 using MartinCostello.Logging.XUnit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -64,15 +66,25 @@ public abstract class TestBase
     private IDbConnection BuildFreshDb(string? sql = null, string? connectionString = null)
     {
         var db = BuildConnection(connectionString);
-        var updater = new DatabaseUpdater(db, ScriptRepository.Asm, ScriptRepository.DbScriptEmbeddedResourcePattern);
-        updater.UpdateFromScratch();
+        var updater = CreateMigrator();
+        updater.Migrate(db, ScriptRepository.Asm);
 
         if (!sql.IsNullOrEmpty()) { db.Execute(sql!); }
 
         return db;
     }
 
-    protected IDbConnection BuildConnection(string? connectionString = null)
+    protected IMigrator CreateMigrator()
+    {
+        var sp = new ServiceCollection()
+                 .AddLogging(b => b.AddProvider(new XunitLoggerProvider(OutputHelper))
+                                   .SetMinimumLevel(LogLevel.Trace))
+                 .AddHirondelle()
+                 .BuildServiceProvider();
+        return sp.GetRequiredService<IMigrator>();
+    }
+
+    private IDbConnection BuildConnection(string? connectionString = null)
     {
         var connection = new SQLiteConnection(connectionString ?? InMemoryConnectionString);
 

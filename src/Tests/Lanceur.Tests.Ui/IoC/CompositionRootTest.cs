@@ -1,5 +1,5 @@
 using System.Data;
-using Lanceur.Core.Managers;
+using Hirondelle;
 using Lanceur.Core.Services;
 using Lanceur.Infra.Extensions;
 using Lanceur.Infra.SQLite.Extensions;
@@ -51,6 +51,9 @@ public sealed class CompositionRootTest : TestBase
         provider.ShouldSatisfyAllConditions(
             p => Should.NotThrow(p.GetRequiredService<IDbConnection>),
             p => Should.NotThrow(p.GetRequiredService<IDatabaseUpdater>),
+            // SQLiteUpdater is built with GetService<IMigrator>()!: without this check, a missing
+            // AddHirondelle() only shows up at startup, as a NullReferenceException.
+            p => Should.NotThrow(p.GetRequiredService<IMigrator>),
             p => Should.NotThrow(() => p.GetServices<ISettingsProvider>().ShouldNotBeEmpty())
         );
     }

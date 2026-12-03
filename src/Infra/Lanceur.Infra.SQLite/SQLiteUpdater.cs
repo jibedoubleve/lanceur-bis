@@ -1,5 +1,7 @@
 ﻿using System.Data;
 using System.Reflection;
+using Dapper;
+using Hirondelle;
 using Lanceur.Core.Services;
 using Lanceur.SharedKernel.Extensions;
 using Microsoft.Extensions.Logging;
@@ -11,30 +13,27 @@ public sealed class SQLiteUpdater : IDatabaseUpdater
 {
     #region Fields
 
+    private readonly Assembly _assembly;
+    private readonly IDbConnection _dbConnection;
+
     private readonly ILogger<SQLiteUpdater> _logger;
-    private readonly SQLiteDatabaseUpdateManager _updater;
-    private readonly IDataStoreVersionService _versionService;
+    private readonly IMigrator _migrator;
 
     #endregion
 
     #region Constructors
 
     public SQLiteUpdater(
-        IDataStoreVersionService versionService,
         ILoggerFactory logFactory,
         IDbConnection dbConnection,
         Assembly assembly,
-        string pattern
+        IMigrator migrator
     )
     {
-        _versionService = versionService;
+        _dbConnection = dbConnection;
+        _assembly = assembly;
         _logger = logFactory.CreateLogger<SQLiteUpdater>();
-        _updater = new SQLiteDatabaseUpdateManager(
-            versionService,
-            dbConnection,
-            assembly,
-            pattern
-        );
+        _migrator = migrator;
     }
 
     #endregion
@@ -63,33 +62,75 @@ public sealed class SQLiteUpdater : IDatabaseUpdater
         {
             CreateDirectory(dbPath);
             _logger.LogInformation("Creating a new database in {DbPath}", dbPath);
-            _updater.UpdateFromScratch();
-            _updater.SetLatestVersion();
         }
-        else
-        {
-            var latestVer = _updater.GetLatestVersion();
-            var currentVer = _versionService.GetCurrentDbVersion();
 
-            if (!_versionService.IsUpToDate(latestVer))
-            {
-                _logger.LogWarning(
-                    "Database V.{CurrentVer} is out of date. Updating to V.{LatestVer}",
-                    currentVer,
-                    latestVer
-                );
-                _updater.UpdateFrom(currentVer);
-                _updater.SetLatestVersion();
-            }
-            else
-            {
-                _logger.LogInformation(
-                    "Database V.{CurrentVer} is up to date. Latest script version is V.{LatestVer}",
-                    currentVer,
-                    latestVer
-                );
-            }
+        var legacy = new LegacyMigrations(_dbConnection);
+
+        if (legacy.CheckLegacy())
+        {
+            var baselineVersion = legacy.GetBaselineVersion();
+
+            _logger.LogInformation("Baseline to version {BaselineVersion}", baselineVersion);
+            _migrator.Baseline(
+                _dbConnection,
+                _assembly,
+                baselineVersion
+            );
+            legacy.FinalizeLegacy();
         }
+
+        _migrator.Migrate(_dbConnection, _assembly);
+    }
+
+    #endregion
+}
+
+internal class LegacyMigrations
+{
+    #region Fields
+
+    private const string CheckSettingsTable = """
+                                              select count(*) from sqlite_schema
+                                              where 
+                                                  type = 'table'
+                                                  and name = 'settings'
+                                              """;
+
+    private const string QueryDbVersion = "select s_value from settings where s_key = 'db_version'";
+
+    private readonly IDbConnection _dbConnection;
+
+    #endregion
+
+    #region Constructors
+
+    public LegacyMigrations(IDbConnection dbConnection) => _dbConnection = dbConnection;
+
+    #endregion
+
+    #region Methods
+
+    public bool CheckLegacy()
+    {
+        var isLegacy = _dbConnection.ExecuteScalar<long>(CheckSettingsTable) > 0;
+
+        return isLegacy
+               && _dbConnection.Query<string>(QueryDbVersion).Any();
+    }
+
+    public void FinalizeLegacy()
+        => _dbConnection.Execute(
+            "delete from settings where  s_key = 'db_version'"
+        );
+
+    public Version GetBaselineVersion()
+    {
+        var version = _dbConnection.Query<string>(QueryDbVersion).FirstOrDefault();
+        if (version is null) { throw new NotSupportedException("No legacy migrations found."); }
+
+        var v = Version.Parse(version);
+        // '0.4' has no build number: Hirondelle names it '0.4.0'
+        return new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
     }
 
     #endregion

@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.SQLite;
+using Hirondelle;
 using Lanceur.Core.Repositories;
 using Lanceur.Core.Services;
 using Lanceur.Core.Utils;
@@ -23,12 +24,10 @@ public static class ServiceCollectionExtensions
                 .AddTransient<IDbConnection, SQLiteConnection>(sp
                     => new SQLiteConnection(sp.GetService<IConnectionString>()!.ToString())
                 )
-                .AddTransient<IDatabaseUpdater>(sp => new SQLiteUpdater(
-                        sp.GetService<IDataStoreVersionService>()!,
-                        sp.GetService<ILoggerFactory>()!,
+                .AddTransient<IDatabaseUpdater>(sp => new SQLiteUpdater(sp.GetService<ILoggerFactory>()!,
                         sp.GetService<IDbConnection>()!,
                         ScriptRepository.Asm,
-                        ScriptRepository.DbScriptEmbeddedResourcePattern
+                        sp.GetService<IMigrator>()!
                     )
                 )
                 .AddTransient<IAliasRepository, SQLiteAliasRepository>()
@@ -36,7 +35,7 @@ public static class ServiceCollectionExtensions
                 .AddTransient<IDbConnectionManager, DbMultiConnectionManager>()
                 .AddTransient<IFeatureFlagRepository, SQLiteFeatureFlagRepository>()
                 .AddTransient<IChartDefinitionRepository, SQLiteChartDefinitionRepository>()
-                .AddTransient<IDataStoreVersionService, SQLiteVersionService>();
+                .AddHirondelle();
         return services;
     }
 
