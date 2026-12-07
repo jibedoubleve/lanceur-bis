@@ -49,9 +49,6 @@ jobs:
       - name: Restore packages
         run: dotnet restore
 
-      - name: Install Inno Setup
-        run: choco install innosetup -y
-
       - name: Build the binaries and create the draft
         uses: cake-build/cake-action@f76b70bb73991d6556ec0773b057e6c28772c41b # v4
         env:
