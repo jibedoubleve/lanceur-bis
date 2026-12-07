@@ -11,7 +11,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Get the sources
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
                   
@@ -25,7 +25,7 @@ jobs:
         run: choco install innosetup -y        
         
       - name: Run the Cake script
-        uses: cake-build/cake-action@v4
+        uses: cake-build/cake-action@f76b70bb73991d6556ec0773b057e6c28772c41b # v4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CAKE_PUBLIC_GITHUB_TOKEN: ${{secrets.CAKE_PUBLIC_GITHUB_TOKEN}}
@@ -40,7 +40,7 @@ jobs:
           pull-requests: write
       steps:
           - name: Get the sources
-            uses: actions/checkout@v7
+            uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
   
           - name: TODO to Issue
             uses: alstr/todo-to-issue-action@64aca8fda7023259aada83ba44ad988c4c443657
@@ -54,7 +54,7 @@ jobs:
           # The branch is protected: issue links go through a PR to merge manually.
           # [skip ci] in the title keeps the squash-merge from triggering a release.
           - name: Open a PR with the issue URLs inserted into TODOs
-            uses: peter-evans/create-pull-request@v8
+            uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
             with:
                 branch: todo/issue-links-${{ github.ref_name }}
                 commit-message: "chore(todo): Add GitHub issue links to REFACTOR comments [skip ci]"
