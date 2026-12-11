@@ -1,2 +1,4 @@
-- [:uk: English](/)
-- [:fr: Français](/fr/)
+- :globe_with_meridians: Langue
+  - [English](/)
+  - [Français](/fr/)
+  - [Nederlands](/nl/)

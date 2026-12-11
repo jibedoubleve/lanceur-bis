@@ -121,12 +121,17 @@
    <script>
      // Docsify Configuration
      window.$docsify = {
-       coverpage: ['/', '/fr/'],
+       coverpage: ['/', '/fr/', '/nl/'],
        loadSidebar: true,
        loadNavbar: true,
        homepage: 'pages/introduction.md',
+       // `homepage` only applies to the root: without these aliases, /fr/ and /nl/ fall back to the English homepage
+       alias: {
+         '/fr/': '/fr/pages/introduction.md',
+         '/nl/': '/nl/pages/introduction.md',
+       },
        repo: 'jibedoubleve/lanceur-bis',
-       fallbackLanguages: ['fr'],
+       fallbackLanguages: ['fr', 'nl'],
      };
    </script>
 
