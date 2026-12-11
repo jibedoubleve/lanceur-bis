@@ -58,10 +58,65 @@
      .copy-btn:active {
        transform: scale(0.95);
      }
+
+     /* "Made in Belgium" badge, outside #app so Docsify keeps it on every page */
+     .made-in-be {
+       position: fixed;
+       right: 1rem;
+       bottom: 1rem;
+       z-index: 100;
+       display: inline-flex;
+       align-items: center;
+       gap: 0.45rem;
+       padding: 0.3rem 0.65rem;
+       border: 1px solid rgba(0, 0, 0, 0.15);
+       border-radius: 999px;
+       background: #fff;
+       color: #34495e;
+       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+       font-size: 0.75rem;
+       line-height: 1;
+       opacity: 0.85;
+       cursor: default;
+       user-select: none;
+       transition: opacity 0.2s;
+     }
+
+     @media (prefers-color-scheme: dark) {
+       .made-in-be {
+         border-color: rgba(255, 255, 255, 0.15);
+         background: #2c333a;
+         color: #e2e8f0;
+       }
+     }
+
+     .made-in-be:hover {
+       opacity: 1;
+     }
+
+     .made-in-be svg {
+       flex-shrink: 0;
+       border-radius: 2px;
+     }
+
+     @media (max-width: 768px) {
+       .made-in-be .made-in-be-text {
+         display: none;
+       }
+     }
    </style>
 </head>
 <body>
    <div id="app"></div>
+
+   <div class="made-in-be" title="Oufti! (Walloon for 'Wow!')">
+     <svg width="18" height="12" viewBox="0 0 3 2" aria-hidden="true">
+       <rect width="1" height="2" x="0" fill="#000"/>
+       <rect width="1" height="2" x="1" fill="#FDDA24"/>
+       <rect width="1" height="2" x="2" fill="#EF3340"/>
+     </svg>
+     <span class="made-in-be-text">Made in Belgium · <em>oufti!</em></span>
+   </div>
 
    <script>
      // Docsify Configuration
