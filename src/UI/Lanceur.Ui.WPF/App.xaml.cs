@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Lanceur.Core.Configuration;
+using Lanceur.Core.Configuration.Configurations;
 using Lanceur.Core.Configuration.Sections.Application;
 using Lanceur.Core.Constants;
 using Lanceur.Core.Services;
@@ -15,6 +16,7 @@ using Lanceur.Infra.Win32.Helpers;
 using Lanceur.SharedKernel.Logging;
 using Lanceur.SharedKernel.Utils;
 using Lanceur.Ui.Core.Extensions;
+using Lanceur.Ui.Core.Startup;
 using Lanceur.Ui.WPF.Extensions;
 using Lanceur.Ui.WPF.Services;
 using Lanceur.Ui.WPF.Views;
@@ -73,7 +75,7 @@ public partial class App
         var logger = Host.Services.GetRequiredService<ILogger<App>>();
         var notify = Host.Services.GetRequiredService<IUserGlobalNotificationService>();
 
-        logger.LogCritical(e.Exception, "Fatal error: {Message}", e.Exception.Message);
+        logger.LogCritical(e.Exception, message: "Fatal error: {Message}", e.Exception.Message);
         notify.Error(e.Exception.Message, e.Exception);
         Log.CloseAndFlush();
     }
@@ -94,7 +96,7 @@ public partial class App
         }
 
         logger.LogInformation(
-            "Registering new HotKey {Modifiers} + {Key}",
+            message: "Registering new HotKey {Modifiers} + {Key}",
             view.ViewModel.ModifierKeys,
             view.ViewModel.Key
         );
@@ -110,13 +112,13 @@ public partial class App
             var arguments = ToastArguments.Parse(toastArgs.Argument);
             if (arguments.Count == 0) { return; }
 
-            Action action = arguments["Type"] switch
+            Action action = arguments[key: "Type"] switch
             {
                 // ---- Show logs on error ----
                 ToastNotificationArguments.ClickShowError => () => {
                     var view = Host.Services.GetService<ExceptionView>()!;
-                    view.ExceptionMessage.Text = arguments["Message"];
-                    view.ExceptionTrace.Text = arguments["StackTrace"];
+                    view.ExceptionMessage.Text = arguments[key: "Message"];
+                    view.ExceptionTrace.Text = arguments[key: "StackTrace"];
                     view.Show();
                 },
                 ToastNotificationArguments.ClickShowLogs => ()
@@ -131,14 +133,15 @@ public partial class App
                 ToastNotificationArguments.SkipVersion => () => {
                     var settings = Host.Services.GetRequiredService<IWriteableSection<GithubSection>>();
                     settings.Value.SnoozeVersionCheck = true;
-                    settings.Value.LastCheckedVersion = new Version(arguments["Version"]);
+                    settings.Value.LastCheckedVersion = new Version(arguments[key: "Version"]);
                     settings.Save();
                 },
                 // ---- Navigate to Url ----
                 ToastNotificationArguments.ClickNavigateIssue => ()
-                    => WindowsShell.StartExplorer(arguments["Url"]),
+                    => WindowsShell.StartExplorer(arguments[key: "Url"]),
                 // ---- Default  ----
                 _ => () => Log.Warning(
+                    messageTemplate:
                     "The argument {Argument} is not supported in the toast arguments. Are you using a button that has not been configured yet?",
                     toastArgs.Argument
                 )
@@ -161,15 +164,15 @@ public partial class App
         );
 
         Host.Services.GetRequiredService<ILogger<App>>()!
-            .LogInformation("=============== SHUTDOWN ===============");
+            .LogInformation(message: "=============== SHUTDOWN ===============");
     }
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         Ioc.Default.ConfigureServices(Host.Services);
         var logger = Host.Services.GetRequiredService<ILogger<App>>();
 
-        logger.LogInformation("=============== STARTUP ===============");
+        logger.LogInformation(message: "=============== STARTUP ===============");
 
         using var measure = TimeMeter.Measure<App>(logger);
 
@@ -178,18 +181,18 @@ public partial class App
 
         /* Only one instance allowed in prod...
          */
-        logger.LogInformation("Checking single instance constraint via semaphore...");
+        logger.LogInformation(message: "Checking single instance constraint via semaphore...");
         ConditionalExecution.ExecuteOnRelease(() => {
                 if (SingleInstance.WaitOne()) { return; }
 
                 const string msg = "The application is already running.";
                 MessageBox.Show(
                     msg,
-                    "Error",
+                    caption: "Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning
                 );
-                Environment.Exit(0);
+                Environment.Exit(exitCode: 0);
             }
         );
 
@@ -197,9 +200,25 @@ public partial class App
          */
         logger.LogVersion(Assembly.GetExecutingAssembly());
 
+        var cs = Ioc.Default.GetService<IConnectionString>()!;
+
+        /* If the database path is missing or invalid, propose to fall back on the default database
+         */
+        var step = new DatabasePathResolver(
+            cs,
+            logger,
+            Host.Services.GetRequiredService<ISettingsProvider<InfrastructureSettings>>(),
+            Host.Services.GetRequiredService<IUserDialogueService>()
+        );
+
+        // I don't catch errors, this is unexpected, I let it crash...
+        var isValid = await step.ResolveAsync();
+
+        if (isValid) { cs = Ioc.Default.GetService<IConnectionString>()!; }
+        else { Environment.Exit(exitCode: 0); }
+
         /* Checks whether a database update is needed...
          */
-        var cs = Ioc.Default.GetService<IConnectionString>()!;
         Ioc.Default.GetService<IDatabaseUpdater>()!
            .Update(cs.ToString());
 
@@ -224,7 +243,7 @@ public partial class App
             var errorMessage = $"The shortcut '{hotkey.ToStringHotKey()}' is already registered.";
             MessageBox.Show(
                 errorMessage,
-                "Error",
+                caption: "Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error
             );
@@ -236,10 +255,10 @@ public partial class App
 
         /* Check if new Version
          */
-        logger.LogInformation("Checking updates...");
+        logger.LogInformation(message: "Checking updates...");
         _ = Host.Services.GetRequiredService<IReleaseService>()
                 .CheckAndNotifyAsync()
-                .LogOnFaulted(logger, "En error occured while checking update.");
+                .LogOnFaulted(logger, message: "En error occured while checking update.");
 
         base.OnStartup(e);
         UiContext = SynchronizationContext.Current!;

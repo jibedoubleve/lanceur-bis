@@ -8,24 +8,26 @@ public static class Paths
 
     public const string GithubUrl = "https://github.com/jibedoubleve/lanceur-bis";
 
+    private const string BaseDir = @"%appdata%\probel\lanceur2";
+
     #endregion
 
     #region Properties
 
-    public static string ClefLogFile { get; } = @"%appdata%\probel\lanceur2\logs\clef\lanceur..clef".ExpandPath();
+    public static string ClefLogFile { get; } = @$"{BaseDir}\logs\clef\lanceur..clef".ExpandPath();
 
     public static string DebugClefLogFile { get; }
-        = @"%appdata%\probel\lanceur2\debug\clef\lanceur..clef".ExpandPath();
+        = @$"{BaseDir}\debug\clef\lanceur..clef".ExpandPath();
 
     public static string DebugRawLogFile { get; }
-        = @"%appdata%\probel\lanceur2\debug\log\lanceur..log".ExpandPath();
+        = @$"{BaseDir}\debug\log\lanceur..log".ExpandPath();
 
-    public static string DefaultDb { get; } = @"%appdata%\probel\lanceur2\data.sqlite".ExpandPath();
-    public static string ImageRepository { get; } = @"%appdata%\probel\lanceur2\thumbnails".ExpandPath();
-    public static string LogRepository { get; } = @"%appdata%\probel\lanceur2\logs".ExpandPath();
-    public static string RawLogFile { get; } = @"%appdata%\probel\lanceur2\logs\log\lanceur..log".ExpandPath();
-    public static string ReleasesUrl { get; } = $"{GithubUrl}/releases/latest";
-    public static string Settings { get; } = @"%appdata%\probel\lanceur2\settings.json".ExpandPath();
+    public static string DefaultDb { get; } = @$"{BaseDir}\data.sqlite".ExpandPath();
+    public static string ImageRepository { get; } = @$"{BaseDir}\thumbnails".ExpandPath();
+    public static string LogRepository { get; } = @$"{BaseDir}\logs".ExpandPath();
+    public static string RawLogFile { get; } = @$"{BaseDir}\logs\log\lanceur..log".ExpandPath();
+    public static string ReleasesUrl => $"{GithubUrl}/releases/latest";
+    public static string Settings { get; } = @$"{BaseDir}\settings.json".ExpandPath();
 
     #endregion
 }

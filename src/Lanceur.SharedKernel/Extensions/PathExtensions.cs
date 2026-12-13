@@ -15,5 +15,15 @@ public static class PathExtensions
     /// </summary>
     public static string? GetDirectoryName(this string path) => Path.GetDirectoryName(path);
 
+    /// <summary>
+    ///     Removes surrounding whitespace and any leading or trailing double or single quotes
+    ///     (e.g. a path pasted as <c>"C:\my folder\file.db"</c>).
+    /// </summary>
+    /// <remarks>
+    ///     Whitespace inside the quotes is removed too: <c>" C:\file.db "</c> becomes <c>C:\file.db</c>.
+    ///     Whitespace inside the path itself is kept.
+    /// </remarks>
+    public static string NormalisePath(this string str) => str.Trim().Trim('"', '\'').Trim().ExpandPath();
+
     #endregion
 }

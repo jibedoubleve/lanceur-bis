@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Security.Cryptography;
 using Lanceur.Core.Configuration.Configurations;
 using Lanceur.Core.Configuration.Sections.Application;
@@ -64,7 +65,15 @@ public class ApplicationSettingsSynchroniser
 
     private void MapInto(ApplicationSettingsViewModel vm)
     {
-        _infraSettings.Value.Database.DbPath = vm.DbPath;
+        var dbPath = vm.DbPath.NormalisePath();
+        if (!File.Exists(dbPath))
+        {
+            _userNotificationService.Warning(
+                $"The database file '{vm.DbPath}' does not exist. Check the path in the settings."
+            );
+            dbPath = _infraSettings.Value.Database.DbPath;
+        }
+        _infraSettings.Value.Database.DbPath = dbPath; 
 
         // Search box section
         _appSettings.Value.SearchBox.SearchDelay = vm.SearchDelay;

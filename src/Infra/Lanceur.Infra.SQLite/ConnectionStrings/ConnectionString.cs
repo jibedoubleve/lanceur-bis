@@ -28,7 +28,7 @@ public sealed class ConnectionString : BaseConnectionString, IConnectionString
         {
             throw new ArgumentException(
                 "Database path should have a value",
-                nameof(databaseSection.Value.DbPath)
+                nameof(databaseSection)
             );
         }
 
@@ -41,6 +41,11 @@ public sealed class ConnectionString : BaseConnectionString, IConnectionString
 
     #region Methods
 
+    /// <inheritdoc/>
+    public bool DatabasePathExists() => File.Exists(_dbPath);
+    /// <inheritdoc/>
+    public string ToPath() => _dbPath;
+    /// <inheritdoc/>
     public override string ToString()
     {
         if (!File.Exists(_dbPath))
@@ -48,8 +53,7 @@ public sealed class ConnectionString : BaseConnectionString, IConnectionString
             _logger.LogWarning("The path {DbPath} doesn't exist. A new database should be created!", _dbPath);
         }
 
-        var path = _dbPath.ExpandPath();
-        return ConnectionStringPattern.Format(path);
+        return ConnectionStringPattern.Format(_dbPath);
     }
 
     #endregion

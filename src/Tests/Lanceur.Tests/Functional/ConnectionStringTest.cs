@@ -56,15 +56,36 @@ public sealed class ConnectionStringTest
     {
         // Arrange
         var config = Substitute.For<ISection<DatabaseSection>>();
-        config.Value.Returns(new DatabaseSection { DbPath = "lkj" });
+        config.Value.Returns(new DatabaseSection { DbPath = "no_file_exists" });
 
         var cs = new ConnectionString(config, CreateLogger());
 
         // Act
-        var action = () => cs.ToString();
+        var action = cs.ToString;
 
         // Assert
         action.ShouldNotThrow();
+    }
+
+    [Fact]
+    public void When_database_file_does_not_exist_Then_configured_path_is_kept_and_not_saved()
+    {
+        // Arrange
+        const string missingPath = @"C:\does\not\exist\data.sqlite";
+        var section = new DatabaseSection { DbPath = missingPath };
+        var config = Substitute.For<IWriteableSection<DatabaseSection>>();
+        config.Value.Returns(section);
+
+        // Act
+        var cs = new ConnectionString(config, CreateLogger());
+        var dbPath = new Regex("Data Source=(.*);Version=3").Match(cs.ToString()).Groups[1].Value;
+
+        // Assert
+        cs.ShouldSatisfyAllConditions(
+            () => dbPath.ShouldBe(missingPath),
+            () => section.DbPath.ShouldBe(missingPath),
+            () => config.DidNotReceive().Save()
+        );
     }
 
     [Fact]
@@ -77,7 +98,7 @@ public sealed class ConnectionStringTest
         var cs = new ConnectionString(config, CreateLogger());
 
         // Act
-        var action = () => cs.ToString();
+        var action = cs.ToString;
 
         // Assert
         action.ShouldNotThrow();

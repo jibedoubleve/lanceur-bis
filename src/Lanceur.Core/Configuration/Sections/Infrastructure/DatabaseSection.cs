@@ -1,4 +1,5 @@
 using Lanceur.Core.Constants;
+using Lanceur.SharedKernel.Extensions;
 
 namespace Lanceur.Core.Configuration.Sections.Infrastructure;
 
@@ -8,9 +9,13 @@ public sealed class DatabaseSection
 
     /// <summary>
     ///     Gets or sets the file system path to the SQLite database.
-    ///     Defaults to <c>"%appdata%\probel\lanceur2\data.sqlite"</c>.
+    ///     The value is normalised when set: surrounding whitespace and quotes are removed.
     /// </summary>
-    public string DbPath { get; set; } = Paths.DefaultDb;
+    public string DbPath
+    {
+        get;
+        set => field = value.NormalisePath();
+    } = Paths.DefaultDb;
 
     #endregion
 }

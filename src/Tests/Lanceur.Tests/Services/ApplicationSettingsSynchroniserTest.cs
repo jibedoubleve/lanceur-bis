@@ -104,6 +104,29 @@ public sealed class ApplicationSettingsSynchroniserTest
         f.Sut.SaveSettings(f.ViewModel).ShouldBeTrue();
     }
 
+    [Fact]
+    public void When_db_path_does_not_exist_Then_it_is_not_saved()
+    {
+        var existing = Path.GetTempFileName();
+        try
+        {
+            var f = CreateFixture();
+            f.InfraSettings.Value.Database.DbPath = existing;
+            using (f.ViewModel.DisableAutosave())
+            {
+                // Path pasted with Explorer's "Copy as path" (#1583)
+                f.ViewModel.DbPath = """
+                                     "C:\does\\not\exist\data.sqlite"
+                                     """;
+            }
+
+            f.Sut.SaveSettings(f.ViewModel);
+
+            f.InfraSettings.Value.Database.DbPath.ShouldBe(existing);
+        }
+        finally { File.Delete(existing); }
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData($"!{EverythingModifiers.IncludeHiddenFilesSwitch}")]
