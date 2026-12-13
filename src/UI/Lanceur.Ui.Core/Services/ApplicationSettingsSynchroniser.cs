@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using Lanceur.Core.Configuration.Configurations;
 using Lanceur.Core.Configuration.Sections.Application;
 using Lanceur.Core.Constants;
@@ -20,6 +21,7 @@ public class ApplicationSettingsSynchroniser
     private readonly IEnigma _enigma;
     private readonly ISettingsProvider<InfrastructureSettings> _infraSettings;
     private readonly ILogger<ApplicationSettingsSynchroniser> _logger;
+    private readonly IUserNotificationService _userNotificationService;
     private readonly IStoreShortcutService _storeShortcutService;
 
     #endregion
@@ -31,7 +33,8 @@ public class ApplicationSettingsSynchroniser
         ISettingsProvider<InfrastructureSettings> infraSettings,
         IStoreShortcutService storeShortcutService,
         IEnigma enigma,
-        ILogger<ApplicationSettingsSynchroniser> logger)
+        ILogger<ApplicationSettingsSynchroniser> logger,
+        IUserNotificationService userNotificationService)
     {
         ArgumentNullException.ThrowIfNull(appSettings);
         ArgumentNullException.ThrowIfNull(infraSettings);
@@ -40,6 +43,7 @@ public class ApplicationSettingsSynchroniser
         _storeShortcutService = storeShortcutService;
         _enigma = enigma;
         _logger = logger;
+        _userNotificationService = userNotificationService;
 
         FeatureFlags = [.. _appSettings.Value.FeatureFlags];
     }
@@ -159,7 +163,18 @@ public class ApplicationSettingsSynchroniser
 
             // Miscellaneous
             var token = _appSettings.Value.Github.Token;
-            vm.ApiToken = token.IsNullOrWhiteSpace() ? string.Empty : _enigma.Decrypt(token!);
+            try
+            {
+                vm.ApiToken = token.IsNullOrWhiteSpace() ? string.Empty : _enigma.Decrypt(token!);
+            }
+            catch (CryptographicException ex)
+            {
+                vm.ApiToken = string.Empty;
+                const string msg =
+                    "The GitHub token cannot be decrypted. Please set it again.";
+                _logger.LogWarning(ex, msg);
+                _userNotificationService.Warning(msg);
+            }
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Lanceur.Core.Configuration.Configurations;
 using Lanceur.Core.Configuration.Sections.Application;
@@ -5,12 +6,14 @@ using Lanceur.Core.Constants;
 using Lanceur.Core.Repositories;
 using Lanceur.Core.Services;
 using Lanceur.Infra.Stores.Everything;
+using Lanceur.Tests.Tools.Extensions;
 using Lanceur.Ui.Core.Services;
 using Lanceur.Ui.Core.Utils;
 using Lanceur.Ui.Core.ViewModels.Pages;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Shouldly;
 using Xunit;
 
@@ -31,8 +34,6 @@ public sealed class ApplicationSettingsSynchroniserTest
 
     #region Methods
 
-    private static string Encrypted(string value) => $"{EncryptionPrefix}{value}";
-
     private static Fixture CreateFixture(Action<ApplicationSettings>? appSettingsHook = null)
     {
         var appSettings = new ApplicationSettings();
@@ -52,12 +53,15 @@ public sealed class ApplicationSettingsSynchroniserTest
         enigma.Encrypt(Arg.Any<string>()).Returns(ci => Encrypted(ci.Arg<string>()));
         enigma.Decrypt(Arg.Any<string>()).Returns(ci => ci.Arg<string>()[EncryptionPrefix.Length..]);
 
+        var logger = Substitute.For<ILogger<ApplicationSettingsSynchroniser>>();
+
         var sut = new ApplicationSettingsSynchroniser(
             app,
             infra,
             storeShortcutService,
             enigma,
-            NullLogger<ApplicationSettingsSynchroniser>.Instance
+            logger,
+            Substitute.For<IUserNotificationService>()
         );
 
         var vm = new ApplicationSettingsViewModel(
@@ -71,60 +75,14 @@ public sealed class ApplicationSettingsSynchroniserTest
         app.ClearReceivedCalls();
         infra.ClearReceivedCalls();
         enigma.ClearReceivedCalls();
+        logger.ClearReceivedCalls();
 
-        return new(sut, vm, app, infra, enigma);
+        return new(sut, vm, app, infra, enigma, logger);
     }
+
+    private static string Encrypted(string value) => $"{EncryptionPrefix}{value}";
 
     private static string Snapshot(object settings) => JsonSerializer.Serialize(settings);
-
-    // --- SaveSettings: restart detection ---
-
-    [Fact]
-    public void When_nothing_changes_Then_no_restart_is_needed()
-    {
-        var f = CreateFixture();
-
-        f.Sut.SaveSettings(f.ViewModel).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void When_hotkey_changes_Then_restart_is_needed()
-    {
-        var f = CreateFixture();
-        f.AppSettings.Value.HotKey = new(8, 42);
-
-        f.Sut.SaveSettings(f.ViewModel).ShouldBeTrue();
-    }
-
-    [Fact]
-    public void When_hotkey_is_another_instance_with_same_values_Then_no_restart_is_needed()
-    {
-        var f = CreateFixture();
-        var current = f.AppSettings.Value.HotKey;
-        f.AppSettings.Value.HotKey = new(current.ModifierKey, current.Key);
-
-        f.Sut.SaveSettings(f.ViewModel).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void When_db_path_changes_Then_restart_is_needed()
-    {
-        var f = CreateFixture();
-        f.InfraSettings.Value.Database.DbPath = "other.sqlite";
-
-        f.Sut.SaveSettings(f.ViewModel).ShouldBeTrue();
-    }
-
-    [Fact]
-    public void When_log_level_changes_Then_restart_is_needed()
-    {
-        var f = CreateFixture();
-        f.InfraSettings.Value.Logging.MinimumLogLevel = f.ViewModel.SelectedLogLevel == LogLevel.Trace
-            ? LogLevel.Information
-            : LogLevel.Trace;
-
-        f.Sut.SaveSettings(f.ViewModel).ShouldBeTrue();
-    }
 
     [Fact]
     public void When_a_setting_without_restart_changes_Then_no_restart_is_needed_and_it_is_saved()
@@ -138,59 +96,12 @@ public sealed class ApplicationSettingsSynchroniserTest
     }
 
     [Fact]
-    public void When_saving_Then_both_settings_are_persisted_once()
+    public void When_db_path_changes_Then_restart_is_needed()
     {
         var f = CreateFixture();
-
-        f.Sut.SaveSettings(f.ViewModel);
-
-        f.AppSettings.Received(1).Save();
-        f.InfraSettings.Received(1).Save();
-    }
-
-    // --- Autosave during mapping ---
-
-    [Fact]
-    public void When_mapping_from_settings_Then_nothing_is_saved()
-    {
-        var f = CreateFixture();
-        f.AppSettings.Value.SearchBox.SearchDelay = f.ViewModel.SearchDelay + 100;
-        f.AppSettings.Value.Window.DateTimeFormat = "yyyy";
         f.InfraSettings.Value.Database.DbPath = "other.sqlite";
 
-        f.Sut.MapFrom(f.ViewModel);
-
-        f.AppSettings.DidNotReceive().Save();
-        f.InfraSettings.DidNotReceive().Save();
-    }
-
-    [Fact]
-    public void When_mapping_is_done_Then_autosave_is_enabled_again()
-    {
-        var f = CreateFixture();
-        f.Sut.MapFrom(f.ViewModel);
-
-        f.ViewModel.SearchDelay += 100;
-
-        f.AppSettings.Received(1).Save();
-    }
-
-    // --- Round trip ---
-
-    [Fact]
-    public void When_settings_are_loaded_then_saved_without_change_Then_they_are_unchanged()
-    {
-        // A null token is saved as an empty string, which is equivalent
-        var f = CreateFixture(s => s.Github.Token = string.Empty);
-        var appBefore = Snapshot(f.AppSettings.Value);
-        var infraBefore = Snapshot(f.InfraSettings.Value);
-
-        f.Sut.MapFrom(f.ViewModel);
-        var needRestart = f.Sut.SaveSettings(f.ViewModel);
-
-        needRestart.ShouldBeFalse();
-        Snapshot(f.AppSettings.Value).ShouldBe(appBefore);
-        Snapshot(f.InfraSettings.Value).ShouldBe(infraBefore);
+        f.Sut.SaveSettings(f.ViewModel).ShouldBeTrue();
     }
 
     [Theory]
@@ -212,20 +123,6 @@ public sealed class ApplicationSettingsSynchroniserTest
         f.AppSettings.Value.Stores.EverythingQuerySuffix.ShouldBe(suffix);
     }
 
-    // --- Feature flags ---
-
-    [Fact]
-    public void When_mapping_from_settings_Then_view_model_has_a_copy_of_the_feature_flags()
-    {
-        var f = CreateFixture();
-        f.ViewModel.FeatureFlags = [];
-
-        f.Sut.MapFrom(f.ViewModel);
-
-        f.ViewModel.FeatureFlags.ShouldNotBeSameAs(f.AppSettings.Value.FeatureFlags);
-        f.ViewModel.FeatureFlags.ShouldBe(f.AppSettings.Value.FeatureFlags);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -242,6 +139,147 @@ public sealed class ApplicationSettingsSynchroniserTest
          .Single(x => x.FeatureName == Features.ResourceDisplay)
          .Enabled.ShouldBe(enabled);
         f.ViewModel.IsResourceMonitorEnabled.ShouldBe(enabled);
+    }
+
+    [Fact]
+    public void When_hotkey_changes_Then_restart_is_needed()
+    {
+        var f = CreateFixture();
+        f.AppSettings.Value.HotKey = new HotKeySection(8, 42);
+
+        f.Sut.SaveSettings(f.ViewModel).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void When_hotkey_is_another_instance_with_same_values_Then_no_restart_is_needed()
+    {
+        var f = CreateFixture();
+        var current = f.AppSettings.Value.HotKey;
+        f.AppSettings.Value.HotKey = new HotKeySection(current.ModifierKey, current.Key);
+
+        f.Sut.SaveSettings(f.ViewModel).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void When_log_level_changes_Then_restart_is_needed()
+    {
+        var f = CreateFixture();
+        f.InfraSettings.Value.Logging.MinimumLogLevel = f.ViewModel.SelectedLogLevel == LogLevel.Trace
+            ? LogLevel.Information
+            : LogLevel.Trace;
+
+        f.Sut.SaveSettings(f.ViewModel).ShouldBeTrue();
+    }
+
+    // --- Autosave during mapping ---
+
+    [Fact]
+    public void When_mapping_from_settings_Then_nothing_is_saved()
+    {
+        var f = CreateFixture();
+        f.AppSettings.Value.SearchBox.SearchDelay = f.ViewModel.SearchDelay + 100;
+        f.AppSettings.Value.Window.DateTimeFormat = "yyyy";
+        f.InfraSettings.Value.Database.DbPath = "other.sqlite";
+
+        f.Sut.MapFrom(f.ViewModel);
+
+        f.AppSettings.DidNotReceive().Save();
+        f.InfraSettings.DidNotReceive().Save();
+    }
+
+    // --- Feature flags ---
+
+    [Fact]
+    public void When_mapping_from_settings_Then_view_model_has_a_copy_of_the_feature_flags()
+    {
+        var f = CreateFixture();
+        f.ViewModel.FeatureFlags = [];
+
+        f.Sut.MapFrom(f.ViewModel);
+
+        f.ViewModel.FeatureFlags.ShouldNotBeSameAs(f.AppSettings.Value.FeatureFlags);
+        f.ViewModel.FeatureFlags.ShouldBe(f.AppSettings.Value.FeatureFlags);
+    }
+
+    [Fact]
+    public void When_mapping_is_done_Then_autosave_is_enabled_again()
+    {
+        var f = CreateFixture();
+        f.Sut.MapFrom(f.ViewModel);
+
+        f.ViewModel.SearchDelay += 100;
+
+        f.AppSettings.Received(1).Save();
+    }
+
+    // --- SaveSettings: restart detection ---
+
+    [Fact]
+    public void When_nothing_changes_Then_no_restart_is_needed()
+    {
+        var f = CreateFixture();
+
+        f.Sut.SaveSettings(f.ViewModel).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void When_saving_Then_both_settings_are_persisted_once()
+    {
+        var f = CreateFixture();
+
+        f.Sut.SaveSettings(f.ViewModel);
+
+        f.AppSettings.Received(1).Save();
+        f.InfraSettings.Received(1).Save();
+    }
+
+    // --- Round trip ---
+
+    [Fact]
+    public void When_settings_are_loaded_then_saved_without_change_Then_they_are_unchanged()
+    {
+        // A null token is saved as an empty string, which is equivalent
+        var f = CreateFixture(s => s.Github.Token = string.Empty);
+        var appBefore = Snapshot(f.AppSettings.Value);
+        var infraBefore = Snapshot(f.InfraSettings.Value);
+
+        f.Sut.MapFrom(f.ViewModel);
+        var needRestart = f.Sut.SaveSettings(f.ViewModel);
+
+        needRestart.ShouldBeFalse();
+        Snapshot(f.AppSettings.Value).ShouldBe(appBefore);
+        Snapshot(f.InfraSettings.Value).ShouldBe(infraBefore);
+    }
+
+    [Fact]
+    public void When_stored_token_cannot_be_decrypted_Then_view_model_token_is_empty_and_a_warning_is_logged()
+    {
+        var fixture = CreateFixture(s => s.Github.Token = "encrypted-on-another-machine");
+        fixture.Enigma.Decrypt(Arg.Any<string>())
+               .Throws(new CryptographicException("Key not valid for use in specified state."));
+
+        Should.NotThrow(() => fixture.Sut.MapFrom(fixture.ViewModel));
+
+        fixture.ShouldSatisfyAllConditions(
+            f => f.ViewModel.ApiToken.ShouldBeEmpty(),
+            f => f.Logger.ReceivedLog(LogLevel.Warning).ShouldBeTrue()
+        );
+    }
+
+    [Fact]
+    public void When_stored_token_cannot_be_decrypted_and_a_new_token_is_saved_Then_new_token_is_encrypted()
+    {
+        var f = CreateFixture(s => s.Github.Token = "encrypted-on-another-machine");
+        f.Enigma.Decrypt("encrypted-on-another-machine")
+         .Throws(new CryptographicException("Key not valid for use in specified state."));
+        f.Sut.MapFrom(f.ViewModel);
+
+        f.ViewModel.ApiToken = "new-secret";
+        f.Sut.SaveSettings(f.ViewModel);
+
+        f.AppSettings.Value.Github.Token.ShouldBe(Encrypted("new-secret"));
+        f.Sut.MapFrom(f.ViewModel);
+        f.ViewModel.ApiToken.ShouldBe("new-secret");
     }
 
     // --- GitHub token ---
@@ -305,7 +343,8 @@ public sealed class ApplicationSettingsSynchroniserTest
         ApplicationSettingsViewModel ViewModel,
         ISettingsProvider<ApplicationSettings> AppSettings,
         ISettingsProvider<InfrastructureSettings> InfraSettings,
-        IEnigma Enigma
+        IEnigma Enigma,
+        ILogger<ApplicationSettingsSynchroniser> Logger
     );
 
     #endregion

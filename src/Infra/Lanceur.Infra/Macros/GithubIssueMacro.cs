@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Security.Cryptography;
 using Lanceur.Core;
 using Lanceur.Core.Configuration;
 using Lanceur.Core.Configuration.Sections.Application;
@@ -77,7 +78,17 @@ public sealed class GithubIssueMacro : MacroQueryResult
         }
 
         _logger.LogInformation("Creating Github issue with cmdline: {Cmdline}", cmdline.ToString());
-        await _githubService.CreateIssueAsync(cmdline.Parameters, _enigma.Decrypt(_settings.Value.Token!));
+        try
+        {
+            await _githubService.CreateIssueAsync(cmdline.Parameters, _enigma.Decrypt(_settings.Value.Token!));
+        }
+        catch (CryptographicException ex)
+        {
+            const string msg =
+                "Cannot create an issue on github: the token cannot be decrypted. Please set it again in the settings.";
+            _logger.LogWarning(ex, msg);
+            _notification.Warning(msg);
+        }
 
         return NoResult;
     }
