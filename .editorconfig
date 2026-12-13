@@ -133,6 +133,10 @@ resharper_csharp_attribute_section_wrapping = wrap_if_long
 resharper_max_attribute_section_on_line = 1
 resharper_csharp_attribute_wrapping = wrap_if_long
 
+# Arguments style
+resharper_arguments_literal = named
+resharper_arguments_string_literal = named
+
 # ReSharper inspection severities
 resharper_arrange_redundant_parentheses_highlighting = hint
 resharper_arrange_this_qualifier_highlighting = hint

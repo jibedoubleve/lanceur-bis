@@ -6,6 +6,12 @@ namespace Lanceur.Tests.Tools;
 
 public static class ConnectionStringFactory
 {
+    #region Fields
+
+    private const string InMemoryPath = ":memory:";
+
+    #endregion
+
     #region Properties
 
     /// <summary>
@@ -18,14 +24,13 @@ public static class ConnectionStringFactory
     {
         get
         {
-            var desktop = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Databases");
+            var desktop = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), path2: "Databases");
             if (!Directory.Exists(desktop)) { Directory.CreateDirectory(desktop); }
 
             var path = Path.Join(
-                               desktop,
-                               $"Output_Test_Database__{DateTime.Now:yyyy-MM-dd_HH-mm-ss_}{Any.String(8)}.sqlite"
-                           )
-                           .ToSQLiteConnectionString();
+                desktop,
+                $"Output_Test_Database__{DateTime.Now:yyyy-MM-dd_HH-mm-ss_}{Any.String(size: 8)}.sqlite"
+            );
             return new ConnectionString(path);
         }
     }
@@ -33,7 +38,7 @@ public static class ConnectionStringFactory
     /// <summary>
     ///     Creates a connection string for an in-memory SQLite database.
     /// </summary>
-    public static IConnectionString InMemory => new ConnectionString("Data Source =:memory:");
+    public static IConnectionString InMemory => new ConnectionString(InMemoryPath);
 
     #endregion
 
@@ -42,16 +47,27 @@ public static class ConnectionStringFactory
         #region Fields
 
         private readonly string _connectionString;
+        private readonly string _dbPath;
 
         #endregion
 
         #region Constructors
 
-        public ConnectionString(string connectionString) => _connectionString = connectionString;
+        public ConnectionString(string dbPath)
+        {
+            _connectionString = dbPath.ToSQLiteConnectionString();
+            _dbPath = dbPath;
+        }
 
         #endregion
 
         #region Methods
+
+        /// <inheritdoc />
+        public bool DatabasePathExists() => _dbPath == InMemoryPath || File.Exists(_dbPath);
+
+        /// <inheritdoc />
+        public string ToPath() => _dbPath;
 
         public override string ToString() => _connectionString;
 

@@ -8,6 +8,7 @@ public sealed class LightConnectionString : BaseConnectionString, IConnectionStr
     #region Fields
 
     private readonly string _connectionString;
+    private readonly string _dbPath;
 
     #endregion
 
@@ -23,15 +24,21 @@ public sealed class LightConnectionString : BaseConnectionString, IConnectionStr
             );
         }
 
-        var path = dbPath.ExpandPath();
-        _connectionString = ConnectionStringPattern.Format(path);
+        _dbPath = dbPath.ExpandPath();
+        _connectionString = ConnectionStringPattern.Format(_dbPath);
     }
 
     #endregion
 
     #region Methods
 
+    /// <inheritdoc/>
+    public bool DatabasePathExists() => File.Exists(_dbPath);
+
     public static LightConnectionString FromFile(string dbPath) => new(dbPath);
+
+    /// <inheritdoc/>
+    public string ToPath() => _dbPath;
 
     public override string ToString() => _connectionString;
 

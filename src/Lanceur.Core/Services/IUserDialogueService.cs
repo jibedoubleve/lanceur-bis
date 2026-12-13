@@ -13,6 +13,14 @@ public interface IUserDialogueService
 {
     #region Methods
 
+    /// <summary>
+    ///     Asks the user a Yes/No question in a modal dialogue.
+    /// </summary>
+    /// <param name="message">The question to display.</param>
+    /// <param name="title">The title of the dialogue.</param>
+    /// <param name="yes">The label of the confirmation button.</param>
+    /// <param name="no">The label of the cancellation button.</param>
+    /// <returns><c>true</c> if the user confirms; otherwise <c>false</c>.</returns>
     Task<bool> AskAsync(string message, string title = "Question", string yes = "Yes", string no = "No");
 
     /// <summary>
