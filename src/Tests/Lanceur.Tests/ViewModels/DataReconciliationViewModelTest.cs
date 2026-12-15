@@ -8,7 +8,7 @@ using Lanceur.Infra.Repositories;
 using Lanceur.Infra.Services;
 using Lanceur.Infra.SQLite.DbActions;
 using Lanceur.Infra.SQLite.Repositories;
-using Lanceur.Infra.Win32.Services;
+using Lanceur.Infra.Win32.Services.PackagedApps;
 using Lanceur.SharedKernel;
 using Lanceur.Tests.Tools;
 using Lanceur.Tests.Tools.Extensions;
@@ -167,6 +167,7 @@ public sealed class DataReconciliationViewModelTest : ViewModelTester<DataReconc
                          .AddSingleton<IAliasRepository, SQLiteAliasRepository>()
                          .AddMockSingleton<ISettingsProvider<ApplicationSettings>>()
                          .AddSingleton<IDbActionFactory, DbActionFactory>()
+                         .AddMockSingleton<IPackageSource>()
                          .AddSingleton<IReconciliationService, ReconciliationService>()
                          .AddSingleton<IPackagedAppSearchService, PackagedAppSearchService>()
                          .AddMockSingleton<IThumbnailService>()
